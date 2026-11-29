@@ -3,6 +3,7 @@
 require 'pp'
 require 'delegate'
 require 'set'
+require 'stringio'
 require 'test/unit'
 require 'ruby2_keywords'
 
@@ -17,6 +18,28 @@ class PPTest < Test::Unit::TestCase
 
   def test_list0123_11
     assert_equal("[0,\n 1,\n 2,\n 3]\n", PP.pp([0,1,2,3], ''.dup, 11))
+  end
+
+  def test_width_for_non_terminal_does_not_raise_under_debug
+    stderr = StringIO.new
+    original_stderr, original_debug = $stderr, $DEBUG
+    $stderr = stderr
+    $DEBUG = true
+    begin
+      assert_equal((ENV["COLUMNS"]&.to_i&.nonzero? || 80) - 1, PP.width_for(+""))
+      assert_not_match(/winsize/, stderr.string)
+    ensure
+      $stderr = original_stderr
+      $DEBUG = original_debug
+    end
+  end
+
+  def test_width_for_uses_winsize_when_the_output_has_one
+    terminal = Object.new
+    def terminal.winsize
+      [24, 100]
+    end
+    assert_equal(99, PP.width_for(terminal))
   end
 
   def test_set

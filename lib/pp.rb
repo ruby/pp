@@ -79,7 +79,9 @@ class PP < PrettyPrint
   def PP.width_for(out)
     begin
       require 'io/console'
-      _, width = out.winsize
+      # A String (and other non-terminals) has no winsize. Calling it raises,
+      # and ruby -d prints that rescued exception (pp#73).
+      _, width = out.winsize if out.respond_to?(:winsize)
     rescue LoadError, NoMethodError, SystemCallError
     end
     (width || ENV['COLUMNS']&.to_i&.nonzero? || 80) - 1
